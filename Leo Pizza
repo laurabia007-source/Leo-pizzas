@@ -1,0 +1,169 @@
+import React, { useState } from "react";
+
+export default function PizzariaApp() {
+  const [registrado, setRegistrado] = useState(false);
+  const [usuario, setUsuario] = useState({ nome: "", email: "", telefone: "", endereco: "" });
+  const [carrinho, setCarrinho] = useState([]);
+  const [tipoPizza, setTipoPizza] = useState(null);
+  const [pagamento, setPagamento] = useState("pix");
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  const sabores = [
+    { nome: "Calabresa", img: "https://images.unsplash.com/photo-1600891964599-f61ba0e24092" },
+    { nome: "Mussarela", img: "https://images.unsplash.com/photo-1603079842239-65f9a6c85f91" },
+    { nome: "Presunto", img: "https://images.unsplash.com/photo-1617196039897-1f11b2b0796e" },
+    { nome: "Lombo Canadense", img: "https://images.unsplash.com/photo-1594007654729-407eedc4be5b" }
+  ];
+
+  const bebidas = [
+    { nome: "Coca-Cola 2L", preco: 11, img: "https://images.unsplash.com/photo-1598514982432-0c8e6f3ee1d6" },
+    { nome: "Guaraná 2L", preco: 11, img: "https://images.unsplash.com/photo-1617196039897-1f11b2b0796e" }
+  ];
+
+  const adicionarItem = (item, tipo) => {
+    const preco = tipo === "pizza" ? (tipoPizza === "pre" ? 13 : 15) : item.preco;
+    setCarrinho([...carrinho, { sabor: item.nome, preco }]);
+  };
+
+  const removerItem = (index) => {
+    setCarrinho(carrinho.filter((_, i) => i !== index));
+  };
+
+  const total = carrinho.reduce((acc, item) => acc + item.preco, 0);
+  const totalComEntrega = usuario.endereco.trim() ? total + 2 : total;
+
+  const enviarPedido = () => {
+    if (carrinho.length === 0) return alert("O carrinho está vazio!");
+    setShowConfirm(true);
+    setTimeout(() => {
+      const numero = "5521991724957";
+      const itens = carrinho.map((item) => `🍕 ${item.sabor} - R$${item.preco}`).join("%0A");
+      const mensagem = `*Leo Pizzas*%0A%0A${itens}%0A%0ATotal: R$${totalComEntrega}%0APagamento: ${pagamento}%0ANome: ${usuario.nome}%0AEmail: ${usuario.email}%0ATelefone: ${usuario.telefone}%0AEndereço: ${usuario.endereco || "Retirada no local"}`;
+      window.open(`https://wa.me/${numero}?text=${mensagem}`, "_blank");
+      setShowConfirm(false);
+    }, 1500);
+  };
+
+  // Formulário de registro
+  if (!registrado) {
+    return (
+      <div style={styles.container}>
+        <h1 style={styles.title}>🍕 Registro - Leo Pizzas</h1>
+        <div style={styles.card}>
+          {["nome","email","telefone","endereco"].map((campo) => (
+            <input
+              key={campo}
+              type={campo==="email"?"email":"text"}
+              placeholder={campo.charAt(0).toUpperCase()+campo.slice(1)}
+              value={usuario[campo]}
+              onChange={(e)=>setUsuario({...usuario,[campo]:e.target.value})}
+              style={styles.input}
+            />
+          ))}
+          <button
+            onClick={()=>{
+              if(!usuario.nome || !usuario.email || !usuario.telefone) return alert("Preencha todos os campos!");
+              setRegistrado(true);
+            }}
+            style={styles.button}
+          >
+            Registrar e Continuar
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={styles.container}>
+      <h1 style={styles.title}>🍕 Leo Pizzas</h1>
+
+      {/* Tipo de Pizza */}
+      <div style={styles.row}>
+        {["pre","assada"].map((tipo) => (
+          <div key={tipo} style={{...styles.card, borderColor: tipoPizza===tipo?"#FFD700":"#555"}} onClick={()=>setTipoPizza(tipo)}>
+            <img src={tipo==="pre"?"https://images.unsplash.com/photo-1601924638867-3ec3c5c67b6b":"https://images.unsplash.com/photo-1600891964599-f61ba0e24092"} alt={tipo} style={styles.img}/>
+            <p>{tipo==="pre"?"Pré-assada":"Assada"}</p>
+            <p>R${tipo==="pre"?13:15}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Sabores */}
+      {tipoPizza && (
+        <>
+          <h2 style={styles.subtitle}>Sabores</h2>
+          <div style={styles.grid}>
+            {sabores.map((s)=>(
+              <div key={s.nome} style={styles.card}>
+                <img src={s.img} alt={s.nome} style={styles.img}/>
+                <p>{s.nome}</p>
+                <button onClick={()=>adicionarItem(s,"pizza")} style={styles.button}>Adicionar</button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* Bebidas */}
+      <h2 style={styles.subtitle}>Bebidas</h2>
+      <div style={styles.grid}>
+        {bebidas.map((b)=>(
+          <div key={b.nome} style={styles.card}>
+            <img src={b.img} alt={b.nome} style={styles.img}/>
+            <p>{b.nome}</p>
+            <p>R${b.preco}</p>
+            <button onClick={()=>adicionarItem(b,"bebida")} style={styles.button}>Adicionar</button>
+          </div>
+        ))}
+      </div>
+
+      {/* Carrinho */}
+      <div style={styles.cart}>
+        <h2>🛒 Carrinho</h2>
+        {carrinho.length===0?<p>Nenhum item</p>:carrinho.map((item,i)=>(
+          <div key={i} style={styles.cartItem}>
+            <span>{item.sabor} - R${item.preco}</span>
+            <button onClick={()=>removerItem(i)} style={styles.remove}>X</button>
+          </div>
+        ))}
+        <p>Total: R${totalComEntrega}</p>
+
+        <div>
+          <label><input type="radio" checked={pagamento==="dinheiro"} onChange={()=>setPagamento("dinheiro")}/> Dinheiro</label>
+          <label style={{marginLeft:10}}><input type="radio" checked={pagamento==="pix"} onChange={()=>setPagamento("pix")}/> Pix</label>
+        </div>
+
+        <button onClick={enviarPedido} style={{...styles.button, width:"100%", marginTop:10}}>Finalizar Pedido</button>
+      </div>
+
+      {/* Modal */}
+      {showConfirm && (
+        <div style={styles.modal}>
+          <div style={styles.modalContent}>
+            <h2>✅ Pedido enviado!</h2>
+            <p>Redirecionando ao WhatsApp...</p>
+            <p>Total: R${totalComEntrega}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// CSS simples
+const styles = {
+  container:{padding:20,fontFamily:"sans-serif",backgroundColor:"#111",color:"#FFD700",minHeight:"100vh"},
+  title:{textAlign:"center",fontSize:30,fontWeight:"bold",marginBottom:20},
+  subtitle:{fontSize:22,fontWeight:"bold",marginBottom:10},
+  row:{display:"flex",justifyContent:"center",gap:10,marginBottom:20},
+  grid:{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:10,marginBottom:20},
+  card:{backgroundColor:"#222",padding:10,borderRadius:10,border:"2px solid #555",textAlign:"center"},
+  img:{width:"100%",borderRadius:10,marginBottom:5},
+  button:{backgroundColor:"#FFD700",border:"none",padding:8,borderRadius:5,fontWeight:"bold",cursor:"pointer"},
+  cart:{position:"fixed",bottom:10,right:10,width:200,backgroundColor:"#222",padding:10,borderRadius:10,border:"2px solid #FFD700"},
+  cartItem:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5},
+  remove:{backgroundColor:"#ff4444",border:"none",borderRadius:5,color:"#fff",cursor:"pointer",padding:"2px 5px"},
+  modal:{position:"fixed",top:0,left:0,width:"100%",height:"100%",backgroundColor:"rgba(0,0,0,0.7)",display:"flex",alignItems:"center",justifyContent:"center"},
+  modalContent:{backgroundColor:"#FFD700",padding:20,borderRadius:10,textAlign:"center",color:"#111"}
+};
